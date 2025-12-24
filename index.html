@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>LifeRPG Никита</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #0f1115;
+      --bg-card: #181b22;
+      --bg-card-soft: #1f232c;
+      --text-main: #f5f5f5;
+      --text-soft: #b4b4b4;
+      --accent: #31c95f;
+      --accent-soft: #2a8f49;
+      --danger: #e74c3c;
+      --border-soft: #262a33;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #222939 0, #0b0d11 55%, #050609 100%);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app { width: 100%; max-width: 460px; }
+
+    .card {
+      width: 100%;
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 12px 25px rgba(0,0,0,0.55);
+      border: 1px solid var(--border-soft);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .tag {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: #222932;
+      color: var(--text-soft);
+    }
+
+    .player-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 40%;
+      background: radial-gradient(circle at 30% 20%, #4cff9c, #1a1f26 60%, #050609 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 0 15px rgba(49,201,95,0.45);
+    }
+
+    .player-main { flex: 1; }
+
+    .player-name { font-size: 17px; font-weight: 600; }
+
+    .player-class { font-size: 12px; color: var(--text-soft); margin-top: 1px; }
+
+    .player-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .xp-bar {
+      width: 100%;
+      height: 10px;
+      background: #151821;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+      border: 1px solid #232838;
+    }
+
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #31c95f, #3ff0a3);
+      box-shadow: 0 0 12px rgba(49,201,95,0.9);
+      transition: width 0.2s;
+    }
+
+    .streak-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 4px;
+    }
+
+    .streak-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1f252f;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stats-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-icon {
+      width: 26px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    .stat-main { flex: 1; }
+
+    .stat-name { font-size: 13px; margin-bottom: 2px; }
+
+    .stat-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #151821;
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #31c95f, #3ff0a3);
+      width: 0%;
+      transition: width 0.2s;
+    }
+
+    .stat-value {
+      width: 34px;
+      text-align: right;
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    select {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #202430;
+      color: var(--text-main);
+      border-radius: 10px;
+      border: 1px solid #2c3140;
+      font-size: 13px;
+      outline: none;
+    }
+
+    select:focus { border-color: var(--accent); }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #0b1114;
+      font-size: 15px;
+      font-weight: 600;
+      box-shadow: 0 0 14px rgba(49,201,95,0.6);
+      margin-top: 6px;
+    }
+
+    button:active { transform: scale(0.98); opacity: 0.9; }
+
+    .muted { font-size: 12px; color: var(--text-soft); }
+
+    .quest-desc {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #222733;
+      color: var(--text-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill.gold {
+      background: linear-gradient(135deg, #f1c40f, #f39c12);
+      color: #1b1308;
+      font-weight: 600;
+    }
+
+    .pill.green {
+      background: #1f3a29;
+      color: #9effc2;
+    }
+
+    .log {
+      font-size: 11px;
+      color: var(--text-soft);
+      max-height: 120px;
+      overflow-y: auto;
+      margin-top: 6px;
+      padding-right: 4px;
+    }
+
+    .log-entry { margin-bottom: 3px; opacity: 0.9; }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 9px 10px;
+      margin-top: 6px;
+      border-radius: 10px;
+      border: 1px solid #2c3140;
+      background: #202430;
+      color: #f5f5f5;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input[type="number"]:focus { border-color: var(--accent); }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- Персонаж -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Твой персонаж</div>
+        <div class="tag">IRL RPG</div>
+      </div>
+
+      <div class="player-row">
+        <div class="avatar" id="avatar">🎮</div>
+        <div class="player-main">
+          <div class="player-name" id="playerName">Никита</div>
+          <div class="player-class" id="playerClass">Класс: Новичок</div>
+
+          <div class="player-meta">
+            <div>Уровень: <b id="playerLevel">1</b></div>
+            <div id="playerXpText">0 / 150 XP</div>
+          </div>
+
+          <div class="xp-bar">
+            <div class="xp-fill" id="xpFill"></div>
+          </div>
+
+          <div class="streak-row">
+            <div class="streak-pill">
+              🔥 Серия дней: <span id="streakValue">0</span>
+            </div>
+            <div class="muted" id="dailyInfo">Сегодня квестов: 0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Статы -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Характеристики</div>
+        <div class="tag">Статы</div>
+      </div>
+      <div class="stats-list" id="statsList"></div>
+    </div>
+
+    <!-- Финансы / доход -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Финансы</div>
+        <div class="tag">Доход</div>
+      </div>
+
+      <div class="muted">Введи сумму премии / дохода с продажи (₽):</div>
+      <input id="saleInput" type="number" inputmode="decimal" placeholder="Например, 900" />
+      <button id="btnAddSale">Добавить продажу</button>
+
+      <div class="muted" style="margin-top:8px;">
+        Сегодня заработано: <b><span id="earnDay">0</span> ₽</b>
+      </div>
+      <div class="muted">
+        За месяц (<span id="earnMonthLabel">—</span>): <b><span id="earnMonth">0</span> ₽</b>
+      </div>
+    </div>
+
+    <!-- Квесты -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Квесты жизни</div>
+        <div class="tag">Действия</div>
+      </div>
+
+      <select id="questSelect"></select>
+      <div class="quest-desc" id="questDesc"></div>
+      <button id="btnQuest">Выполнить квест</button>
+      <div class="muted" style="margin-top:6px;">
+        Каждый квест — реальное действие в твоей жизни.
+      </div>
+    </div>
+
+    <!-- Ежедневки и ачивки -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Ежедневные и ачивки</div>
+        <div class="tag">Прогресс</div>
+      </div>
+
+      <div class="muted">Ежедневные цели:</div>
+      <div class="pill-row" id="dailyQuests"></div>
+
+      <div class="muted" style="margin-top:8px;">Твои бейджи:</div>
+      <div class="pill-row" id="achievements"></div>
+
+      <div class="log" id="logBox"></div>
+    </div>
+
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    tg?.expand();
+
+    let state = {
+      player: {
+        name: "Никита",
+        level: 1,
+        xp: 0,
+        xpToNext: 150,
+        stats: {
+          "Самоконтроль": 0,
+          "Финансы": 0,
+          "Развитие": 0,
+          "Работа": 0,
+          "Спокойствие": 0
+        }
+      },
+      streak: 0,
+      lastActionDate: null,
+      daily: {
+        date: null,
+        completedCount: 0
+      },
+      earnings: {
+        currentDay: null,
+        dayTotal: 0,
+        currentMonth: null,
+        monthTotal: 0
+      },
+      log: []
+    };
+
+    const STORAGE_KEY = "liferpg_state_v1";
+
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function currentMonthStr() {
+      return todayStr().slice(0, 7); // YYYY-MM
+    }
+
+    function ensureEarningsInitialized() {
+      const today = todayStr();
+      const month = currentMonthStr();
+      if (!state.earnings) {
+        state.earnings = { currentDay: today, dayTotal: 0, currentMonth: month, monthTotal: 0 };
+      }
+      if (state.earnings.currentDay !== today) {
+        state.earnings.currentDay = today;
+        state.earnings.dayTotal = 0;
+      }
+      if (state.earnings.currentMonth !== month) {
+        state.earnings.currentMonth = month;
+        state.earnings.monthTotal = 0;
+      }
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = Object.assign(state, parsed);
+        } catch {}
+      }
+
+      if (tg?.initDataUnsafe?.user?.first_name) {
+        state.player.name = tg.initDataUnsafe.user.first_name;
+      }
+
+      if (!state.earnings) {
+        state.earnings = {
+          currentDay: todayStr(),
+          dayTotal: 0,
+          currentMonth: currentMonthStr(),
+          monthTotal: 0
+        };
+      }
+
+      if (!state.player.xpToNext || state.player.xpToNext < 150) {
+        state.player.xpToNext = 150 + (state.player.level - 1) * 75;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function recalcXpToNext() {
+      state.player.xpToNext = 150 + (state.player.level - 1) * 75;
+    }
+
+    function addXp(amount) {
+      const p = state.player;
+      p.xp += amount;
+      while (p.xp >= p.xpToNext) {
+        p.xp -= p.xpToNext;
+        p.level++;
+        recalcXpToNext();
+        addLog(`⬆ Уровень повышен: ${p.level}`);
+      }
+      saveState();
+    }
+
+    function addStat(stat, amount) {
+      state.player.stats[stat] += amount;
+      saveState();
+    }
+
+    function updateStreakAndDaily() {
+      const today = todayStr();
+
+      if (state.daily.date !== today) {
+        state.daily.date = today;
+        state.daily.completedCount = 0;
+      }
+
+      state.daily.completedCount++;
+
+      if (!state.lastActionDate) {
+        state.streak = 1;
+      } else {
+        const diff = (new Date(today) - new Date(state.lastActionDate)) / 86400000;
+        if (diff === 1) state.streak++;
+        if (diff > 1) state.streak = 1;
+      }
+
+      state.lastActionDate = today;
+      saveState();
+    }
+
+    function addLog(text) {
+      const time = new Date().toTimeString().slice(0, 5);
+      state.log.unshift(`[${time}] ${text}`);
+      if (state.log.length > 40) state.log.length = 40;
+      saveState();
+      renderLog();
+    }
+
+    function getClassFromStats() {
+      const s = state.player.stats;
+      let best = ["Самоконтроль", -999];
+
+      for (const [k, v] of Object.entries(s)) {
+        if (v > best[1]) best = [k, v];
+      }
+
+      if (best[1] < 5) return "Новичок";
+      if (best[0] === "Самоконтроль") return "Стойкий";
+      if (best[0] === "Финансы") return "Торговец-стратег";
+      if (best[0] === "Развитие") return "Искатель роста";
+      if (best[0] === "Работа") return "Трудяга";
+      if (best[0] === "Спокойствие") return "Хранитель баланса";
+      return "Путь в процессе";
+    }
+
+    function getAvatarEmoji() {
+      const lvl = state.player.level;
+      if (lvl >= 15) return "👑";
+      if (lvl >= 10) return "⚔️";
+      if (lvl >= 5) return "🛡️";
+      return "🎮";
+    }
+
+    const statIcons = {
+      "Самоконтроль": "🧠",
+      "Финансы": "💰",
+      "Развитие": "📚",
+      "Работа": "⚙️",
+      "Спокойствие": "🧘"
+    };
+
+    // Квесты: >=30, с группами
+    const quests = [
+      // Самоконтроль / Привычки / Деньги
+      { name: "День без депозита", xp: 100, stat: "Самоконтроль", statAdd: 5, tag: "Самоконтроль / деньги", group: "Самоконтроль и дисциплина" },
+      { name: "Отказ от импульсивной покупки", xp: 70, stat: "Самоконтроль", statAdd: 4, tag: "Самоконтроль", group: "Самоконтроль и дисциплина" },
+      { name: "День без сладкого", xp: 40, stat: "Самоконтроль", statAdd: 3, tag: "Питание / контроль", group: "Самоконтроль и дисциплина" },
+      { name: "День без бессмысленного залипания в соцсетях", xp: 60, stat: "Самоконтроль", statAdd: 4, tag: "Дисциплина", group: "Самоконтроль и дисциплина" },
+      { name: "Не ел ночью", xp: 35, stat: "Самоконтроль", statAdd: 3, tag: "Питание / режим", group: "Самоконтроль и дисциплина" },
+      { name: "Не откладывал важное дело целый день", xp: 50, stat: "Самоконтроль", statAdd: 4, tag: "Анти-прокрастинация", group: "Самоконтроль и дисциплина" },
+      { name: "Осознанная трата (купил только по списку)", xp: 45, stat: "Самоконтроль", statAdd: 3, tag: "Покупки по плану", group: "Самоконтроль и дисциплина" },
+
+      // Финансы / Работа
+      { name: "Продажа товара на работе", xp: 50, stat: "Работа", statAdd: 4, tag: "Продажи", group: "Финансы и работа" },
+      { name: "Продажа с допами (гарантия/аксессуары)", xp: 65, stat: "Работа", statAdd: 5, tag: "Продажи+", group: "Финансы и работа" },
+      { name: "Учёт всех расходов за день", xp: 40, stat: "Финансы", statAdd: 3, tag: "Учёт денег", group: "Финансы и работа" },
+      { name: "Разбор трат за неделю", xp: 70, stat: "Финансы", statAdd: 4, tag: "Анализ", group: "Финансы и работа" },
+      { name: "Отложил деньги в накопления", xp: 60, stat: "Финансы", statAdd: 4, tag: "Сбережения", group: "Финансы и работа" },
+      { name: "Не потратил сдачу, отложил её", xp: 30, stat: "Финансы", statAdd: 2, tag: "Мелкие сбережения", group: "Финансы и работа" },
+      { name: "Выучил новый товар / фишку по продукту", xp: 45, stat: "Работа", statAdd: 3, tag: "Экспертность", group: "Финансы и работа" },
+
+      // Здоровье / Энергия
+      { name: "Прогулка 30 минут", xp: 25, stat: "Спокойствие", statAdd: 2, tag: "Здоровье / отдых", group: "Здоровье и энергия" },
+      { name: "Лёгкая тренировка / разминка", xp: 40, stat: "Развитие", statAdd: 3, tag: "Физическая активность", group: "Здоровье и энергия" },
+      { name: "Утренняя зарядка", xp: 35, stat: "Самоконтроль", statAdd: 3, tag: "Старт дня", group: "Здоровье и энергия" },
+      { name: "Пил воду вместо газировки весь день", xp: 40, stat: "Спокойствие", statAdd: 3, tag: "Здоровье", group: "Здоровье и энергия" },
+      { name: "Лёгкий ужин (не обожрался)", xp: 30, stat: "Самоконтроль", statAdd: 2, tag: "Питание", group: "Здоровье и энергия" },
+      { name: "Лёгкая растяжка перед сном", xp: 25, stat: "Спокойствие", statAdd: 2, tag: "Тело и расслабление", group: "Здоровье и энергия" },
+
+      // Развитие
+      { name: "Чтение 10 страниц книги", xp: 30, stat: "Развитие", statAdd: 3, tag: "Книга", group: "Развитие и голова" },
+      { name: "Обучающее видео 15+ минут без перемотки", xp: 35, stat: "Развитие", statAdd: 3, tag: "Обучение", group: "Развитие и голова" },
+      { name: "Записал мысли/итоги дня", xp: 40, stat: "Развитие", statAdd: 3, tag: "Рефлексия", group: "Развитие и голова" },
+      { name: "Спланировал завтрашний день", xp: 35, stat: "Развитие", statAdd: 3, tag: "Планирование", group: "Развитие и голова" },
+      { name: "Выделил 10 минут на личные цели", xp: 30, stat: "Развитие", statAdd: 2, tag: "Личные цели", group: "Развитие и голова" },
+
+      // Отношения
+      { name: "Хороший разговор с женой", xp: 50, stat: "Спокойствие", statAdd: 3, tag: "Отношения", group: "Отношения и семья" },
+      { name: "Комплимент или поддержка для Анастасии", xp: 40, stat: "Спокойствие", statAdd: 3, tag: "Тепло", group: "Отношения и семья" },
+      { name: "Без ссор и грубости в отношениях", xp: 50, stat: "Спокойствие", statAdd: 4, tag: "Спокойствие в семье", group: "Отношения и семья" },
+      { name: "Сделал что-то приятное без повода", xp: 45, stat: "Спокойствие", statAdd: 3, tag: "Забота", group: "Отношения и семья" },
+      { name: "Помощь по дому", xp: 35, stat: "Спокойствие", statAdd: 2, tag: "Быт / забота", group: "Отношения и семья" },
+
+      // Спокойствие / Психика / Порядок
+      { name: "Мини-пауза без телефона (5–10 мин)", xp: 20, stat: "Спокойствие", statAdd: 2, tag: "Психика", group: "Спокойствие и порядок" },
+      { name: "Вечер без негативных новостей/помоек", xp: 35, stat: "Спокойствие", statAdd: 3, tag: "Инфо-диета", group: "Спокойствие и порядок" },
+      { name: "Лёгкий расслабляющий душ перед сном", xp: 25, stat: "Спокойствие", statAdd: 2, tag: "Расслабление", group: "Спокойствие и порядок" },
+      { name: "Уборка рабочего места / комнаты", xp: 35, stat: "Спокойствие", statAdd: 3, tag: "Порядок", group: "Спокойствие и порядок" },
+      { name: "Разобрал вещи / убрал лишнее", xp: 40, stat: "Спокойствие", statAdd: 3, tag: "Деклаттеринг", group: "Спокойствие и порядок" }
+    ];
+
+    // ключевые ежедневки
+    const dailyQuestNames = [
+      "День без депозита",
+      "Учёт всех расходов за день",
+      "Чтение 10 страниц книги",
+      "Без ссор и грубости в отношениях"
+    ];
+
+    function getAchievements() {
+      const list = [];
+      const p = state.player;
+      const s = p.stats;
+
+      if (p.level >= 5) list.push("🎖 Уровень 5+");
+      if (p.level >= 10) list.push("🏅 Уровень 10+");
+      if (state.streak >= 3) list.push("🔥 Серия 3+ дней");
+      if (state.streak >= 7) list.push("🔥🔥 Серия 7+ дней");
+
+      if (s["Самоконтроль"] >= 20) list.push("🧠 Железная воля");
+      if (s["Финансы"] >= 20) list.push("💰 Финансовый мозг");
+      if (s["Развитие"] >= 20) list.push("📚 Вечный ученик");
+      if (s["Работа"] >= 20) list.push("⚙️ Машина продаж");
+      if (s["Спокойствие"] >= 20) list.push("🧘 Холодная голова");
+
+      if (state.daily.completedCount >= 5) list.push("📆 Продуктивный день");
+
+      return list;
+    }
+
+    function addSale(amount) {
+      ensureEarningsInitialized();
+      state.earnings.dayTotal += amount;
+      state.earnings.monthTotal += amount;
+      saveState();
+      addLog(`Продажа: +${amount} ₽ к доходу`);
+    }
+
+    function renderCharacter() {
+      document.getElementById("playerName").innerText = state.player.name;
+      document.getElementById("playerLevel").innerText = state.player.level;
+      document.getElementById("playerXpText").innerText =
+        `${state.player.xp} / ${state.player.xpToNext} XP`;
+
+      const perc = Math.min(100, Math.floor(state.player.xp / state.player.xpToNext * 100));
+      document.getElementById("xpFill").style.width = perc + "%";
+
+      document.getElementById("playerClass").innerText =
+        "Класс: " + getClassFromStats();
+
+      document.getElementById("avatar").innerText = getAvatarEmoji();
+
+      document.getElementById("streakValue").innerText = state.streak;
+      document.getElementById("dailyInfo").innerText =
+        "Сегодня квестов: " + state.daily.completedCount;
+    }
+
+    function renderStats() {
+      const box = document.getElementById("statsList");
+      box.innerHTML = "";
+
+      const stats = state.player.stats;
+      const maxVal = Math.max(1, ...Object.values(stats));
+
+      for (const [name, value] of Object.entries(stats)) {
+        const row = document.createElement("div");
+        row.className = "stat-row";
+
+        const icon = document.createElement("div");
+        icon.className = "stat-icon";
+        icon.innerText = statIcons[name] || "✨";
+
+        const main = document.createElement("div");
+        main.className = "stat-main";
+
+        const title = document.createElement("div");
+        title.className = "stat-name";
+        title.innerText = name;
+
+        const bar = document.createElement("div");
+        bar.className = "stat-bar";
+
+        const fill = document.createElement("div");
+        fill.className = "stat-fill";
+        fill.style.width = Math.min(100, value / maxVal * 100) + "%";
+
+        bar.appendChild(fill);
+
+        main.appendChild(title);
+        main.appendChild(bar);
+
+        const val = document.createElement("div");
+        val.className = "stat-value";
+        val.innerText = value;
+
+        row.appendChild(icon);
+        row.appendChild(main);
+        row.appendChild(val);
+
+        box.appendChild(row);
+      }
+    }
+
+    function renderEarnings() {
+      ensureEarningsInitialized();
+      document.getElementById("earnDay").innerText = Math.round(state.earnings.dayTotal);
+      document.getElementById("earnMonth").innerText = Math.round(state.earnings.monthTotal);
+      document.getElementById("earnMonthLabel").innerText = state.earnings.currentMonth;
+    }
+
+    function renderQuests() {
+      const select = document.getElementById("questSelect");
+      select.innerHTML = "";
+
+      // группируем по group
+      const groups = {};
+      quests.forEach((q, index) => {
+        if (!groups[q.group]) groups[q.group] = [];
+        groups[q.group].push({ q, index });
+      });
+
+      Object.keys(groups).forEach(groupName => {
+        const og = document.createElement("optgroup");
+        og.label = groupName;
+        groups[groupName].forEach(item => {
+          const opt = document.createElement("option");
+          opt.value = item.index;
+          opt.textContent = item.q.name;
+          og.appendChild(opt);
+        });
+        select.appendChild(og);
+      });
+
+      updateQuestDescription();
+    }
+
+    function updateQuestDescription() {
+      const idx = parseInt(document.getElementById("questSelect").value, 10);
+      const q = quests[idx];
+      if (!q) {
+        document.getElementById("questDesc").innerHTML = "";
+        return;
+      }
+      document.getElementById("questDesc").innerHTML = `
+        +${q.xp} XP, +${q.statAdd} к <b>${q.stat}</b><br>
+        <span class="muted">${q.tag}</span>
+      `;
+    }
+
+    function renderDailyQuests() {
+      const box = document.getElementById("dailyQuests");
+      box.innerHTML = "";
+      dailyQuestNames.forEach(name => {
+        const pill = document.createElement("div");
+        pill.className = "pill green";
+        pill.innerText = "✓ " + name;
+        box.appendChild(pill);
+      });
+    }
+
+    function renderAchievements() {
+      const box = document.getElementById("achievements");
+      box.innerHTML = "";
+
+      const list = getAchievements();
+
+      if (!list.length) {
+        const p = document.createElement("div");
+        p.className = "pill";
+        p.innerText = "Первые шаги — это тоже успех";
+        box.appendChild(p);
+        return;
+      }
+
+      list.forEach(text => {
+        const div = document.createElement("div");
+        div.className = "pill gold";
+        div.innerText = text;
+        box.appendChild(div);
+      });
+    }
+
+    function renderLog() {
+      const box = document.getElementById("logBox");
+      box.innerHTML = "";
+      state.log.forEach(entry => {
+        const div = document.createElement("div");
+        div.className = "log-entry";
+        div.innerText = entry;
+        box.appendChild(div);
+      });
+    }
+
+    function renderAll() {
+      renderCharacter();
+      renderStats();
+      renderEarnings();
+      renderQuests();
+      renderDailyQuests();
+      renderAchievements();
+      renderLog();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      renderAll();
+
+      document.getElementById("questSelect").addEventListener("change", updateQuestDescription);
+
+      document.getElementById("btnQuest").addEventListener("click", () => {
+        const idx = parseInt(document.getElementById("questSelect").value, 10);
+        const q = quests[idx];
+        if (!q) return;
+
+        addXp(q.xp);
+        addStat(q.stat, q.statAdd);
+        updateStreakAndDaily();
+        addLog(`Квест выполнен: ${q.name}`);
+
+        tg?.HapticFeedback?.notificationOccurred("success");
+
+        renderAll();
+      });
+
+      document.getElementById("btnAddSale").addEventListener("click", () => {
+        const input = document.getElementById("saleInput");
+        let val = input.value.replace(",", ".");
+        let amount = parseFloat(val);
+        if (isNaN(amount) || amount <= 0) return;
+
+        addSale(amount);
+        input.value = "";
+        renderAll();
+      });
+    });
+  </script>
+
+</body>
+</html>
